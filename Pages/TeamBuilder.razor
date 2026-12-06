@@ -1,0 +1,219 @@
+@page "/team-builder"
+@using System.Text.Json
+@inject ValorantApiService ValorantApi
+
+<PageTitle>Team Builder | Valorant Agent Explorer</PageTitle>
+
+@{
+    var teamSize = team.Size;
+    var analysis = team.GetAnalysis();
+    var unknownRoleCount = teamSize - analysis.Distribution.Sum(item => item.Count);
+}
+
+<header class="builder-heading">
+    <h1>Team Builder</h1>
+</header>
+
+<section class="builder-section" aria-labelledby="team-heading">
+    <div class="section-header">
+        <h2 id="team-heading">Your team <span class="team-count">@(teamSize)/@TeamComposition.MaxTeamSize</span></h2>
+        <button type="button" class="secondary-button" disabled="@(teamSize == 0)" @onclick="team.Reset">
+            Reset composition
+        </button>
+    </div>
+
+    <ol class="team-slots" role="list">
+        @foreach (var (agent, index) in team.Slots.Select((agent, index) => (agent, index)))
+        {
+            @if (agent is null)
+            {
+                <li class="team-slot empty-slot">Empty slot</li>
+            }
+            else
+            {
+                var agentName = string.IsNullOrWhiteSpace(agent.DisplayName) ? "Unknown agent" : agent.DisplayName;
+                var roleName = string.IsNullOrWhiteSpace(agent.Role?.DisplayName) ? "Role unavailable" : agent.Role.DisplayName;
+                var hasPortrait = !string.IsNullOrWhiteSpace(agent.FullPortrait);
+                var imageUrl = hasPortrait ? agent.FullPortrait : agent.DisplayIcon;
+
+                <li class="team-slot">
+                    <div class="slot-portrait">
+                        @if (!string.IsNullOrWhiteSpace(imageUrl))
+                        {
+                            <img class="@(hasPortrait ? "full-portrait" : "agent-icon")" src="@imageUrl" alt="" />
+                        }
+                        else
+                        {
+                            <span>Portrait unavailable</span>
+                        }
+                    </div>
+                    <div class="slot-details">
+                        <strong>@agentName</strong>
+                        <span class="slot-role">@roleName</span>
+                        <button type="button" class="secondary-button remove-button"
+                                aria-label="@($"Remove {agentName}")" @onclick="() => team.RemoveAt(index)">
+                            Remove
+                        </button>
+                    </div>
+                </li>
+            }
+        }
+    </ol>
+
+    <p class="team-status" role="status">
+        @(team.IsFull ? "Team complete. Remove an agent to make room." : "Team incomplete. Choose agents below to fill open slots.")
+    </p>
+</section>
+
+<div class="team-summary">
+    <section class="summary-panel" aria-labelledby="distribution-heading">
+        <h2 id="distribution-heading">Role distribution</h2>
+        <ul class="role-chart" role="list">
+            @foreach (var item in analysis.Distribution)
+            {
+                <li class="role-row" data-role="@item.Role">
+                    <span>@item.Role</span>
+                    <span class="role-track" aria-hidden="true">
+                        <span class="role-fill" style="@($"width: {item.Count * 100 / TeamComposition.MaxTeamSize}%")"></span>
+                    </span>
+                    <strong>@item.Count</strong>
+                </li>
+            }
+        </ul>
+        @if (unknownRoleCount > 0)
+        {
+            <p class="chart-note">Agents without a recognised role: @unknownRoleCount</p>
+        }
+    </section>
+
+    <section class="summary-panel" aria-labelledby="analysis-heading">
+        <h2 id="analysis-heading">Composition analysis</h2>
+        <p class="coverage"><strong>@($"{analysis.CoveragePercentage}%")</strong> role coverage</p>
+        <p class="coverage-note">@analysis.CoveredRoles.Count of @TeamComposition.StandardRoles.Count standard roles represented</p>
+        <dl class="coverage-list">
+            <dt>Covered roles</dt>
+            <dd>@(analysis.CoveredRoles.Count == 0 ? "None yet" : string.Join(", ", analysis.CoveredRoles))</dd>
+            <dt>Missing roles</dt>
+            <dd>@(analysis.MissingRoles.Count == 0 ? "None. All four roles are covered." : string.Join(", ", analysis.MissingRoles))</dd>
+        </dl>
+    </section>
+</div>
+
+<section class="builder-section" aria-labelledby="available-heading">
+    <h2 id="available-heading">Available agents</h2>
+
+    @if (isLoading)
+    {
+        <p class="feedback" role="status">Loading agents…</p>
+    }
+    else if (hasLoadError)
+    {
+        <div class="feedback">
+            <p role="alert">Couldn’t load agents from the Valorant API.</p>
+            <button type="button" class="retry-button" @onclick="LoadAgentsAsync">Try again</button>
+        </div>
+    }
+    else if (agents.Count == 0)
+    {
+        <p class="feedback" role="status">The Valorant API returned no agents.</p>
+    }
+    else
+    {
+        var matchingAgents = GetMatchingAgents();
+
+        <div class="filter-panel">
+            <label class="filter-field">
+                <span>Search agents</span>
+                <input type="search" placeholder="Search by name" @bind="searchTerm" @bind:event="oninput" />
+            </label>
+            <label class="filter-field">
+                <span>Role</span>
+                <select @bind="selectedRole">
+                    <option value="">All</option>
+                    @foreach (var role in TeamComposition.StandardRoles)
+                    {
+                        <option value="@role">@role</option>
+                    }
+                </select>
+            </label>
+        </div>
+
+        @if (matchingAgents.Count == 0)
+        {
+            <p class="feedback" role="status">No agents match your search and role filters.</p>
+        }
+        else
+        {
+            <ul class="agent-grid" role="list">
+                @foreach (var agent in matchingAgents)
+                {
+                    var canAdd = team.CanAdd(agent);
+
+                    <li @key="agent">
+                        <AgentCard Agent="agent" OnSelected="AddAgent" ActionDisabled="@(!canAdd)"
+                                   ActionLabel="@GetActionLabel(agent, canAdd)" />
+                    </li>
+                }
+            </ul>
+        }
+    }
+</section>
+
+@code {
+    private readonly TeamComposition team = new();
+    private IReadOnlyList<Agent> agents = [];
+    private bool isLoading = true;
+    private bool hasLoadError;
+    private string searchTerm = "";
+    private string selectedRole = "";
+
+    protected override Task OnInitializedAsync() => LoadAgentsAsync();
+
+    private async Task LoadAgentsAsync()
+    {
+        isLoading = true;
+        hasLoadError = false;
+
+        try
+        {
+            agents = (await ValorantApi.GetPlayableAgentsAsync())
+                .OrderBy(agent => agent.DisplayName, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            hasLoadError = true;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private IReadOnlyList<Agent> GetMatchingAgents()
+    {
+        var nameQuery = searchTerm.Trim();
+
+        return agents.Where(agent =>
+            (nameQuery.Length == 0 || agent.DisplayName?.Contains(nameQuery, StringComparison.OrdinalIgnoreCase) == true) &&
+            (selectedRole.Length == 0 || string.Equals(agent.Role?.DisplayName?.Trim(), selectedRole, StringComparison.OrdinalIgnoreCase)))
+            .ToArray();
+    }
+
+    private void AddAgent(Agent agent) => team.TryAdd(agent);
+
+    private string GetActionLabel(Agent agent, bool canAdd)
+    {
+        if (canAdd)
+        {
+            return "Add to team";
+        }
+
+        if (team.Contains(agent.Uuid))
+        {
+            return "Selected";
+        }
+
+        return team.IsFull ? "Team full" : "Unavailable";
+    }
+}

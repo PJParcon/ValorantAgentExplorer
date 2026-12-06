@@ -30,6 +30,11 @@
     transform: skewX(-18deg);
 }
 
+.nav-links {
+    display: flex;
+    gap: .5rem;
+}
+
 .site-nav ::deep .nav-link {
     display: grid;
     place-items: center;
@@ -39,6 +44,7 @@
     font-size: .9rem;
     font-weight: 650;
     text-decoration: none;
+    white-space: nowrap;
 }
 
 .site-nav ::deep .nav-link:hover,
@@ -48,4 +54,19 @@
 
 .site-nav ::deep .nav-link.active {
     border-bottom-color: var(--accent);
+}
+
+@media (max-width: 24rem) {
+    .site-nav,
+    .brand {
+        gap: .5rem;
+    }
+
+    .nav-links {
+        gap: .125rem;
+    }
+
+    .site-nav ::deep .nav-link {
+        padding-inline: .35rem;
+    }
 }

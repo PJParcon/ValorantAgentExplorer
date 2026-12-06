@@ -20,8 +20,13 @@
             @(string.IsNullOrWhiteSpace(Agent.Role?.DisplayName) ? "Role unavailable" : Agent.Role.DisplayName)
         </p>
     </div>
-    <button type="button" class="card-action" aria-label="@($"View details for {AgentName}")"
-            @onclick="SelectAgentAsync"></button>
+    <button type="button" class="card-action" aria-label="@ActionDescription"
+            disabled="@ActionDisabled" @onclick="SelectAgentAsync">
+        @if (ActionLabel is not null)
+        {
+            <span class="card-action-label">@ActionLabel</span>
+        }
+    </button>
 </article>
 
 @code {
@@ -30,6 +35,14 @@
 
     [Parameter]
     public EventCallback<Agent> OnSelected { get; set; }
+
+    [Parameter]
+    public string? ActionLabel { get; set; }
+
+    [Parameter]
+    public bool ActionDisabled { get; set; }
+
+    private string ActionDescription => ActionLabel is null ? $"View details for {AgentName}" : $"{ActionLabel} · {AgentName}";
 
     private string AgentName => string.IsNullOrWhiteSpace(Agent.DisplayName) ? "Unknown agent" : Agent.DisplayName;
 

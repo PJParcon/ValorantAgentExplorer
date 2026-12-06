@@ -9,7 +9,7 @@
     background: var(--panel);
 }
 
-.agent-card:hover {
+.agent-card:has(.card-action:enabled):hover {
     border-color: var(--accent);
 }
 
@@ -20,7 +20,33 @@
     border: 0;
     padding: 0;
     background: transparent;
+    text-align: right;
+}
+
+.card-action:enabled {
     cursor: pointer;
+}
+
+.card-action-label {
+    position: absolute;
+    top: .65rem;
+    right: .65rem;
+    max-width: calc(100% - 1.3rem);
+    padding: .25rem .55rem;
+    border: 1px solid var(--border);
+    border-radius: .3rem;
+    background: var(--surface);
+    color: var(--text);
+    font-size: .8rem;
+    font-weight: 650;
+}
+
+.card-action:enabled:hover .card-action-label {
+    border-color: var(--accent);
+}
+
+.card-action:disabled .card-action-label {
+    color: var(--muted);
 }
 
 .card-action:focus-visible {
