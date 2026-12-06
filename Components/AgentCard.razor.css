@@ -1,4 +1,5 @@
 .agent-card {
+    position: relative;
     display: grid;
     grid-template-rows: auto 1fr;
     height: 100%;
@@ -6,6 +7,24 @@
     border: 1px solid var(--border);
     border-radius: .45rem;
     background: var(--panel);
+}
+
+.agent-card:hover {
+    border-color: var(--accent);
+}
+
+.card-action {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.card-action:focus-visible {
+    outline-offset: -3px;
 }
 
 .agent-art {

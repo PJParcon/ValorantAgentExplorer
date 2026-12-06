@@ -65,16 +65,24 @@ else
         <ul class="agent-grid" aria-label="Matching agents">
             @foreach (var agent in matchingAgents)
             {
-                <li @key="agent"><AgentCard Agent="agent" /></li>
+                <li @key="agent">
+                    <AgentCard Agent="agent" OnSelected="OpenAgentDetails" />
+                </li>
             }
         </ul>
     }
+}
+
+@if (selectedAgent is not null)
+{
+    <AgentDetailsModal Agent="selectedAgent" OnClose="CloseAgentDetails" />
 }
 
 @code {
     private static readonly string[] Roles = ["Duelist", "Controller", "Initiator", "Sentinel"];
 
     private IReadOnlyList<Agent> agents = [];
+    private Agent? selectedAgent;
     private bool isLoading = true;
     private bool hasLoadError;
     private string searchTerm = "";
@@ -115,6 +123,10 @@ else
 
         return ordered.ToArray();
     }
+
+    private void OpenAgentDetails(Agent agent) => selectedAgent = agent;
+
+    private void CloseAgentDetails() => selectedAgent = null;
 
     private void ResetFilters()
     {

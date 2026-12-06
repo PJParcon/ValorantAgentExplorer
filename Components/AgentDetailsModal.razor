@@ -1,0 +1,144 @@
+@using System.Text.RegularExpressions
+
+<div class="details-overlay">
+    <div class="details-backdrop" aria-hidden="true" @onclick="CloseAsync"></div>
+
+    <section class="details-dialog" role="dialog" aria-modal="true" aria-label="@($"{AgentName} details")">
+        <header class="details-header">
+            <h2>@AgentName</h2>
+            <button type="button" class="close-button" @onclick="CloseAsync">Close</button>
+        </header>
+
+        <div class="details-content">
+            <div class="agent-overview">
+                <div class="agent-portrait">
+                    @if (!string.IsNullOrWhiteSpace(PortraitUrl))
+                    {
+                        <img src="@PortraitUrl" alt="" />
+                    }
+                    else
+                    {
+                        <span>Portrait unavailable</span>
+                    }
+                </div>
+
+                <div class="agent-summary">
+                    <p class="description">@GetDescription(Agent.Description)</p>
+
+                    <div class="agent-role">
+                        <h3>
+                            @if (Agent.Role?.DisplayIcon is { } icon && !string.IsNullOrWhiteSpace(icon))
+                            {
+                                <img src="@icon" alt="" width="24" height="24" />
+                            }
+                            @(string.IsNullOrWhiteSpace(Agent.Role?.DisplayName) ? "Role unavailable" : Agent.Role.DisplayName)
+                        </h3>
+                        @if (!string.IsNullOrWhiteSpace(Agent.Role?.Description))
+                        {
+                            <p class="description">@GetDescription(Agent.Role.Description)</p>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <section class="abilities">
+                <h3>Abilities</h3>
+
+                @if (selectedAbility is { } activeAbility)
+                {
+                    <div class="ability-options">
+                        @foreach (var ability in abilities)
+                        {
+                            <button type="button" class="ability-button"
+                                    aria-pressed="@(ability == activeAbility ? "true" : "false")"
+                                    @onclick="() => SelectAbility(ability)">
+                                <span class="ability-icon" aria-hidden="true">
+                                    @if (!string.IsNullOrWhiteSpace(ability.DisplayIcon))
+                                    {
+                                        <img src="@ability.DisplayIcon" alt="" width="28" height="28" />
+                                    }
+                                </span>
+                                <span class="ability-label">
+                                    <span>@GetAbilityName(ability)</span>
+                                    @if (GetAbilityKey(ability.Slot) is { } key)
+                                    {
+                                        <kbd>@key</kbd>
+                                    }
+                                    else if (ability.Slot == "Passive")
+                                    {
+                                        <span class="passive-label">Passive</span>
+                                    }
+                                </span>
+                            </button>
+                        }
+                    </div>
+
+                    <div class="ability-description" aria-live="polite">
+                        <h4>@GetAbilityName(activeAbility)</h4>
+                        <p class="description">@GetDescription(activeAbility.Description)</p>
+                    </div>
+                }
+                else
+                {
+                    <p class="description">No abilities available.</p>
+                }
+            </section>
+        </div>
+    </section>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Agent Agent { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private Agent? displayedAgent;
+    private IReadOnlyList<Ability> abilities = [];
+    private Ability? selectedAbility;
+
+    private string AgentName => string.IsNullOrWhiteSpace(Agent.DisplayName) ? "Unknown agent" : Agent.DisplayName;
+
+    private string? PortraitUrl => string.IsNullOrWhiteSpace(Agent.FullPortrait) ? Agent.DisplayIcon : Agent.FullPortrait;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(displayedAgent, Agent))
+        {
+            return;
+        }
+
+        displayedAgent = Agent;
+        abilities = Agent.Abilities?.OfType<Ability>().ToArray() ?? [];
+        selectedAbility = abilities.FirstOrDefault(ability => !string.IsNullOrWhiteSpace(ability.Description))
+            ?? abilities.FirstOrDefault();
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+
+    private void SelectAbility(Ability ability) => selectedAbility = ability;
+
+    private static string GetAbilityName(Ability ability) =>
+        string.IsNullOrWhiteSpace(ability.DisplayName) ? "Unnamed ability" : ability.DisplayName;
+
+    private static string? GetAbilityKey(string? slot) => slot switch
+    {
+        "Grenade" => "C",
+        "Ability1" => "Q",
+        "Ability2" => "E",
+        "Ultimate" => "X",
+        _ => null
+    };
+
+    private static string GetDescription(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return "Description unavailable.";
+        }
+
+        // The API includes formatting tags from the game client, such as <whitebold>.
+        return Regex.Replace(description, "</?[a-zA-Z][a-zA-Z0-9]*>", "");
+    }
+}

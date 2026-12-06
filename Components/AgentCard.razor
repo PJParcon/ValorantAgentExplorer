@@ -11,7 +11,7 @@
         }
     </div>
     <div class="agent-info">
-        <h2>@(string.IsNullOrWhiteSpace(Agent.DisplayName) ? "Unknown agent" : Agent.DisplayName)</h2>
+        <h2>@AgentName</h2>
         <p>
             @if (!string.IsNullOrWhiteSpace(Agent.Role?.DisplayIcon))
             {
@@ -20,11 +20,20 @@
             @(string.IsNullOrWhiteSpace(Agent.Role?.DisplayName) ? "Role unavailable" : Agent.Role.DisplayName)
         </p>
     </div>
+    <button type="button" class="card-action" aria-label="@($"View details for {AgentName}")"
+            @onclick="SelectAgentAsync"></button>
 </article>
 
 @code {
     [Parameter, EditorRequired]
     public Agent Agent { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<Agent> OnSelected { get; set; }
+
+    private string AgentName => string.IsNullOrWhiteSpace(Agent.DisplayName) ? "Unknown agent" : Agent.DisplayName;
+
+    private Task SelectAgentAsync() => OnSelected.InvokeAsync(Agent);
 
     private bool HasFullPortrait => !string.IsNullOrWhiteSpace(Agent.FullPortrait);
 

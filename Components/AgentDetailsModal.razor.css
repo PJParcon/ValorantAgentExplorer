@@ -1,0 +1,220 @@
+.details-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    place-items: center;
+    padding: clamp(.625rem, 3vw, 2rem);
+}
+
+.details-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgb(5 10 15 / 82%);
+}
+
+.details-dialog {
+    position: relative;
+    width: min(100%, 55rem);
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--border);
+    border-radius: .45rem;
+    background: var(--panel);
+}
+
+.details-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .8rem clamp(1rem, 3vw, 1.5rem);
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+}
+
+.details-header h2 {
+    margin: 0;
+    font-size: clamp(1.5rem, 4vw, 2.25rem);
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+.close-button,
+.ability-button {
+    border: 1px solid var(--border);
+    border-radius: .3rem;
+    background: var(--surface);
+    color: var(--text);
+    cursor: pointer;
+}
+
+.close-button {
+    flex: none;
+    min-height: 2.75rem;
+    padding: .45rem .8rem;
+    font-weight: 650;
+}
+
+.close-button:hover,
+.ability-button:hover {
+    border-color: var(--accent);
+}
+
+.details-content {
+    display: grid;
+    gap: 1.5rem;
+    padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.agent-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+    gap: 1.25rem;
+}
+
+.agent-portrait {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 5 / 4;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: .45rem;
+    background: radial-gradient(ellipse at 50% 70%, #3b5062, #1a2835 75%);
+    color: var(--muted);
+}
+
+.agent-portrait img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.agent-summary {
+    display: grid;
+    gap: 1rem;
+}
+
+.agent-role {
+    padding-top: .9rem;
+    border-top: 1px solid var(--border);
+}
+
+.agent-role h3 {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    margin: 0 0 .4rem;
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+}
+
+.agent-role img {
+    flex: none;
+    object-fit: contain;
+}
+
+.description {
+    margin: 0;
+    color: var(--muted);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.abilities > h3 {
+    margin: 0 0 .65rem;
+    font-size: 1.25rem;
+}
+
+.ability-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+    gap: .6rem;
+}
+
+.ability-button {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    min-width: 0;
+    min-height: 3.75rem;
+    padding: .55rem;
+    text-align: left;
+}
+
+.ability-button[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: #ff46551a;
+}
+
+.ability-icon {
+    display: grid;
+    flex: 0 0 1.75rem;
+    place-items: center;
+}
+
+.ability-icon img {
+    object-fit: contain;
+}
+
+.ability-label {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: .25rem;
+    min-width: 0;
+    font-size: .875rem;
+    font-weight: 650;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.ability-label kbd,
+.passive-label {
+    color: var(--muted);
+    font-size: .75rem;
+}
+
+.ability-label kbd {
+    min-width: 1.25rem;
+    padding: .1rem .25rem;
+    border-radius: .2rem;
+    background: var(--panel);
+    font: inherit;
+    font-size: .75rem;
+    text-align: center;
+}
+
+.ability-description {
+    margin-top: .75rem;
+    padding: .85rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: .3rem;
+    background: var(--surface);
+}
+
+.ability-description h4 {
+    margin: 0 0 .35rem;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 39rem) {
+    .agent-overview {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+    }
+
+    .agent-portrait {
+        width: min(100%, 22rem);
+        margin-inline: auto;
+    }
+}
