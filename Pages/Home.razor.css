@@ -1,0 +1,131 @@
+.explorer-heading {
+    margin-bottom: 2rem;
+    border-left: .3rem solid var(--accent);
+    padding-left: 1rem;
+}
+
+.explorer-heading h1 {
+    margin: 0;
+    font-size: clamp(2.25rem, 7vw, 4.5rem);
+    font-weight: 850;
+    line-height: 1.05;
+    letter-spacing: -.055em;
+}
+
+.filter-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: .45rem;
+    background: var(--panel);
+}
+
+.filter-field {
+    display: grid;
+    gap: .45rem;
+    min-width: 0;
+    color: var(--muted);
+    font-size: .875rem;
+    font-weight: 650;
+}
+
+.filter-field input,
+.filter-field select,
+.reset-button,
+.action-button {
+    min-height: 2.75rem;
+    border: 1px solid var(--border);
+    border-radius: .3rem;
+    color: var(--text);
+    font-size: .95rem;
+}
+
+.filter-field input,
+.filter-field select {
+    width: 100%;
+    padding: .55rem .7rem;
+    background: var(--surface);
+}
+
+.filter-field input::placeholder {
+    color: var(--muted);
+    font-weight: 400;
+}
+
+.reset-button,
+.action-button {
+    padding: .55rem .9rem;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+.reset-button {
+    background: transparent;
+}
+
+.reset-button:hover {
+    border-color: var(--accent);
+}
+
+.action-button {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #0f1923;
+}
+
+.action-button:hover {
+    background: #ff6a76;
+}
+
+.result-count {
+    margin: 1.5rem 0 .75rem;
+    color: var(--muted);
+    font-size: .9rem;
+}
+
+.result-count strong {
+    color: var(--text);
+}
+
+.agent-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.agent-grid li {
+    min-width: 0;
+}
+
+.feedback {
+    margin: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: .45rem;
+    background: var(--panel);
+}
+
+.feedback p {
+    margin: 0 0 .75rem;
+}
+
+@media (max-width: 44rem) {
+    .filter-panel {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .filter-field:first-child,
+    .reset-button {
+        grid-column: 1 / -1;
+    }
+
+    .reset-button {
+        justify-self: start;
+    }
+}

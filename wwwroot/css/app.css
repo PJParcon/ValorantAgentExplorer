@@ -1,0 +1,62 @@
+:root {
+    color-scheme: dark;
+    --surface: #0f1923;
+    --panel: #172430;
+    --border: #354757;
+    --accent: #ff4655;
+    --text: #f7f8fa;
+    --muted: #bec9d3;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--surface);
+    color: var(--text);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    line-height: 1.5;
+}
+
+button,
+input,
+select {
+    font: inherit;
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+h1:focus {
+    outline: none;
+}
+
+.content-width {
+    width: min(74rem, calc(100% - clamp(2rem, 7vw, 6rem)));
+    margin-inline: auto;
+}
+
+.startup-loading {
+    margin: 20vh 1rem 0;
+    color: var(--muted);
+    text-align: center;
+}
+
+#blazor-error-ui {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1;
+    display: none;
+    padding: .75rem 1rem;
+    border-top: 1px solid var(--accent);
+    background: var(--panel);
+    text-align: center;
+}
+
+#blazor-error-ui a {
+    color: var(--text);
+}

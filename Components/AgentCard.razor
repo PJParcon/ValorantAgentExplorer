@@ -1,0 +1,32 @@
+<article class="agent-card">
+    <div class="agent-art">
+        @if (!string.IsNullOrWhiteSpace(ImageUrl))
+        {
+            <img class="agent-image @(HasFullPortrait ? "portrait" : "icon")"
+                 src="@ImageUrl" alt="" loading="lazy" decoding="async" />
+        }
+        else
+        {
+            <span class="image-unavailable">Portrait unavailable</span>
+        }
+    </div>
+    <div class="agent-info">
+        <h2>@(string.IsNullOrWhiteSpace(Agent.DisplayName) ? "Unknown agent" : Agent.DisplayName)</h2>
+        <p>
+            @if (!string.IsNullOrWhiteSpace(Agent.Role?.DisplayIcon))
+            {
+                <img class="role-icon" src="@Agent.Role.DisplayIcon" alt="" width="16" height="16" loading="lazy" />
+            }
+            @(string.IsNullOrWhiteSpace(Agent.Role?.DisplayName) ? "Role unavailable" : Agent.Role.DisplayName)
+        </p>
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public Agent Agent { get; set; } = default!;
+
+    private bool HasFullPortrait => !string.IsNullOrWhiteSpace(Agent.FullPortrait);
+
+    private string? ImageUrl => HasFullPortrait ? Agent.FullPortrait : Agent.DisplayIcon;
+}

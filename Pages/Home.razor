@@ -1,0 +1,131 @@
+@page "/"
+@using System.Text.Json
+@inject ValorantApiService ValorantApi
+
+<PageTitle>Valorant Agent Explorer</PageTitle>
+
+<header class="explorer-heading">
+    <h1>Agent Explorer</h1>
+</header>
+
+@if (isLoading)
+{
+    <p class="feedback" role="status">Loading agents…</p>
+}
+else if (hasLoadError)
+{
+    <div class="feedback">
+        <p role="alert">Couldn’t load agents from the Valorant API.</p>
+        <button type="button" class="action-button" @onclick="LoadAgentsAsync">Try again</button>
+    </div>
+}
+else if (agents.Count == 0)
+{
+    <p class="feedback" role="status">The Valorant API returned no agents.</p>
+}
+else
+{
+    var matchingAgents = GetMatchingAgents();
+
+    <div class="filter-panel">
+        <label class="filter-field">
+            <span>Search agents</span>
+            <input type="search" placeholder="Search by name" @bind="searchTerm" @bind:event="oninput" />
+        </label>
+        <label class="filter-field">
+            <span>Role</span>
+            <select @bind="selectedRole">
+                <option value="">All</option>
+                @foreach (var role in Roles)
+                {
+                    <option value="@role">@role</option>
+                }
+            </select>
+        </label>
+        <label class="filter-field">
+            <span>Sort by name</span>
+            <select @bind="sortOrder">
+                <option value="@SortOrder.Ascending">A–Z</option>
+                <option value="@SortOrder.Descending">Z–A</option>
+            </select>
+        </label>
+        <button type="button" class="reset-button" @onclick="ResetFilters">Reset filters</button>
+    </div>
+
+    <p class="result-count" role="status">
+        <strong>@matchingAgents.Count</strong> of @agents.Count agents
+    </p>
+
+    @if (matchingAgents.Count == 0)
+    {
+        <p class="feedback">No agents match your search and role filters.</p>
+    }
+    else
+    {
+        <ul class="agent-grid" aria-label="Matching agents">
+            @foreach (var agent in matchingAgents)
+            {
+                <li @key="agent"><AgentCard Agent="agent" /></li>
+            }
+        </ul>
+    }
+}
+
+@code {
+    private static readonly string[] Roles = ["Duelist", "Controller", "Initiator", "Sentinel"];
+
+    private IReadOnlyList<Agent> agents = [];
+    private bool isLoading = true;
+    private bool hasLoadError;
+    private string searchTerm = "";
+    private string selectedRole = "";
+    private SortOrder sortOrder = SortOrder.Ascending;
+
+    protected override Task OnInitializedAsync() => LoadAgentsAsync();
+
+    private async Task LoadAgentsAsync()
+    {
+        isLoading = true;
+        hasLoadError = false;
+
+        try
+        {
+            agents = await ValorantApi.GetPlayableAgentsAsync();
+        }
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or OperationCanceledException)
+        {
+            hasLoadError = true;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private IReadOnlyList<Agent> GetMatchingAgents()
+    {
+        var nameQuery = searchTerm.Trim();
+        var matches = agents.Where(agent =>
+            (nameQuery.Length == 0 || agent.DisplayName?.Contains(nameQuery, StringComparison.OrdinalIgnoreCase) == true) &&
+            (selectedRole.Length == 0 || string.Equals(agent.Role?.DisplayName, selectedRole, StringComparison.OrdinalIgnoreCase)));
+
+        var ordered = sortOrder == SortOrder.Descending
+            ? matches.OrderByDescending(agent => agent.DisplayName, StringComparer.OrdinalIgnoreCase)
+            : matches.OrderBy(agent => agent.DisplayName, StringComparer.OrdinalIgnoreCase);
+
+        return ordered.ToArray();
+    }
+
+    private void ResetFilters()
+    {
+        searchTerm = "";
+        selectedRole = "";
+        sortOrder = SortOrder.Ascending;
+    }
+
+    private enum SortOrder
+    {
+        Ascending,
+        Descending
+    }
+}
