@@ -47,6 +47,12 @@ Generated\ Files/
 [Tt]est[Rr]esult*/
 [Bb]uild[Ll]og.*
 
+# Playwright and local reports
+ms-playwright/
+.playwright/
+playwright-report/
+*.trx
+
 # NUnit
 *.VisualState.xml
 TestResult.xml

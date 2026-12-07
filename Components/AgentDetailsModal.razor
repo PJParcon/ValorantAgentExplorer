@@ -1,7 +1,7 @@
 @using System.Text.RegularExpressions
 
 <div class="details-overlay">
-    <div class="details-backdrop" aria-hidden="true" @onclick="CloseAsync"></div>
+    <div class="details-backdrop" data-testid="details-backdrop" aria-hidden="true" @onclick="CloseAsync"></div>
 
     <section class="details-dialog" role="dialog" aria-modal="true" aria-label="@($"{AgentName} details")">
         <header class="details-header">
@@ -73,7 +73,7 @@
                         }
                     </div>
 
-                    <div class="ability-description" aria-live="polite">
+                    <div class="ability-description" data-testid="ability-description" aria-live="polite">
                         <h4>@GetAbilityName(activeAbility)</h4>
                         <p class="description">@GetDescription(activeAbility.Description)</p>
                     </div>

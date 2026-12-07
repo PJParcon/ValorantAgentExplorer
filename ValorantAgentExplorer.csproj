@@ -3,6 +3,9 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>10.0-recommended</AnalysisLevel>
+    <DefaultItemExcludes>$(DefaultItemExcludes);ValorantAgentExplorer.E2ETests/**;TestResults/**;artifacts/**</DefaultItemExcludes>
     <ImplicitUsings>enable</ImplicitUsings>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
   </PropertyGroup>
@@ -11,5 +14,30 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.13" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.13" PrivateAssets="all" />
   </ItemGroup>
+
+  <PropertyGroup Condition="'$(EnableCodeMetrics)' == 'true'">
+    <MetricsBuildHostVersion>4.12.0</MetricsBuildHostVersion>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(EnableCodeMetrics)' == 'true'">
+    <PackageReference Include="Microsoft.CodeAnalysis.Metrics" Version="5.6.0"
+                      PrivateAssets="all" IncludeAssets="build;buildTransitive" GeneratePathProperty="true" />
+    <PackageDownload Include="Microsoft.CodeAnalysis.Workspaces.MSBuild" Version="[$(MetricsBuildHostVersion)]" />
+  </ItemGroup>
+
+  <!-- The Metrics package omits the Roslyn build hosts. Stage them alongside the tool. -->
+  <Target Name="PrepareMetricsHost" BeforeTargets="Metrics" Condition="'$(EnableCodeMetrics)' == 'true'">
+    <PropertyGroup>
+      <MetricsExeFolder>$(MSBuildProjectDirectory)/artifacts/metrics-tool</MetricsExeFolder>
+    </PropertyGroup>
+    <ItemGroup>
+      <MetricsToolFile Include="$(PkgMicrosoft_CodeAnalysis_Metrics)/Metrics/**/*" />
+      <MetricsBuildHostFile Include="$(NuGetPackageRoot)/microsoft.codeanalysis.workspaces.msbuild/$(MetricsBuildHostVersion)/contentFiles/any/any/**/*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(MetricsToolFile)" SkipUnchangedFiles="true"
+          DestinationFiles="@(MetricsToolFile->'$(MetricsExeFolder)/%(RecursiveDir)%(Filename)%(Extension)')" />
+    <Copy SourceFiles="@(MetricsBuildHostFile)" SkipUnchangedFiles="true"
+          DestinationFiles="@(MetricsBuildHostFile->'$(MetricsExeFolder)/%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
 
 </Project>

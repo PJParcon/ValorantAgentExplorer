@@ -22,7 +22,7 @@
         </button>
     </div>
 
-    <ol class="team-slots" role="list">
+    <ol class="team-slots" role="list" aria-label="Team slots">
         @foreach (var (agent, index) in team.Slots.Select((agent, index) => (agent, index)))
         {
             @if (agent is null)
@@ -68,7 +68,7 @@
 <div class="team-summary">
     <section class="summary-panel" aria-labelledby="distribution-heading">
         <h2 id="distribution-heading">Role distribution</h2>
-        <ul class="role-chart" role="list">
+        <ul class="role-chart" role="list" aria-label="Role counts">
             @foreach (var item in analysis.Distribution)
             {
                 <li class="role-row" data-role="@item.Role">
@@ -88,7 +88,7 @@
 
     <section class="summary-panel" aria-labelledby="analysis-heading">
         <h2 id="analysis-heading">Composition analysis</h2>
-        <p class="coverage"><strong>@($"{analysis.CoveragePercentage}%")</strong> role coverage</p>
+        <p class="coverage" data-testid="role-coverage"><strong>@($"{analysis.CoveragePercentage}%")</strong> role coverage</p>
         <p class="coverage-note">@analysis.CoveredRoles.Count of @TeamComposition.StandardRoles.Count standard roles represented</p>
         <dl class="coverage-list">
             <dt>Covered roles</dt>
