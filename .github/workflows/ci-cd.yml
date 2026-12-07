@@ -1,0 +1,149 @@
+name: Build, Test and Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build, test and package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      pages: read
+    env:
+      APP_PROJECT: ValorantAgentExplorer.csproj
+      TEST_PROJECT: ValorantAgentExplorer.E2ETests/ValorantAgentExplorer.E2ETests.csproj
+      TEST_SETTINGS: ValorantAgentExplorer.E2ETests/playwright.runsettings
+      VALORANT_E2E_BASE_URL: http://localhost:5137
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore and build both projects
+        shell: bash
+        run: |
+          dotnet restore "$APP_PROJECT" -p:Configuration=Release
+          dotnet restore "$TEST_PROJECT" -p:Configuration=Release
+          dotnet build "$APP_PROJECT" --configuration Release --no-restore
+          dotnet build "$TEST_PROJECT" --configuration Release --no-restore
+
+      - name: Install Chromium and Linux dependencies
+        shell: pwsh
+        run: |
+          ./ValorantAgentExplorer.E2ETests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+
+      - name: Start the app and run all Playwright tests
+        id: playwright
+        shell: bash
+        run: |
+          results="$GITHUB_WORKSPACE/artifacts/test-results"
+          mkdir -p "$results"
+
+          # A separate process group lets cleanup stop the .NET launcher and its dev server.
+          setsid dotnet run --project "$APP_PROJECT" --configuration Release --no-build --no-restore --launch-profile http > "$results/app.log" 2>&1 &
+          app_pid=$!
+          cleanup() {
+            kill -- "-$app_pid" 2>/dev/null || true
+            wait "$app_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+
+          ready=false
+          for _ in {1..30}; do
+            if curl --fail --silent --max-time 2 "$VALORANT_E2E_BASE_URL/" >/dev/null; then
+              ready=true
+              break
+            fi
+            if ! kill -0 "$app_pid" 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
+          if [[ "$ready" != true ]]; then
+            echo "::error::The Blazor application did not start at $VALORANT_E2E_BASE_URL"
+            cat "$results/app.log"
+            exit 1
+          fi
+
+          dotnet test "$TEST_PROJECT" --configuration Release --no-build --no-restore \
+            --settings "$TEST_SETTINGS" --logger 'trx;LogFileName=e2e.trx' --results-directory "$results" \
+            -- "NUnit.WorkDirectory=$results" Playwright.LaunchOptions.Headless=true
+
+      - name: Upload Playwright results and failure screenshots
+        if: always() && steps.playwright.outcome != 'skipped'
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-results
+          path: artifacts/test-results/
+          if-no-files-found: warn
+
+      - name: Configure GitHub Pages
+        if: github.ref == 'refs/heads/main'
+        id: pages
+        uses: actions/configure-pages@v6
+
+      - name: Publish and prepare the static site
+        if: github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          PAGES_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          dotnet publish "$APP_PROJECT" --configuration Release --no-restore --output artifacts/publish
+
+          site_dir=artifacts/publish/wwwroot
+          base_href="${PAGES_BASE_PATH%/}/"
+          for entry in index.html 404.html; do
+            sed -i "s|<base href=\"/\" />|<base href=\"$base_href\" />|" "$site_dir/$entry"
+            grep -Fq "<base href=\"$base_href\" />" "$site_dir/$entry"
+            # These compressed copies predate the base href patch.
+            rm -f "$site_dir/$entry.br" "$site_dir/$entry.gz"
+          done
+          touch "$site_dir/.nojekyll"
+          test -d "$site_dir/_framework"
+          test -s "$site_dir/css/app.css"
+
+      - name: Upload the GitHub Pages artifact
+        if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: artifacts/publish/wwwroot
+          include-hidden-files: true
+
+  deploy:
+    name: Deploy to GitHub Pages
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the published site
+        id: deployment
+        uses: actions/deploy-pages@v5

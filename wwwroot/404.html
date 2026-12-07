@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Valorant Agent Explorer</title>
+    <base href="/" />
+    <script>
+        const appRoot = new URL(document.baseURI);
+
+        if (window.location.pathname.startsWith(appRoot.pathname) && window.location.pathname !== appRoot.pathname) {
+            const route = window.location.pathname + window.location.search + window.location.hash;
+            appRoot.searchParams.set("blazor-route", route);
+            window.location.replace(appRoot.href);
+        }
+    </script>
+</head>
+
+<body>
+    <p>Opening Valorant Agent Explorer… <a href="./">Go to the Agent Explorer</a></p>
+</body>
+
+</html>

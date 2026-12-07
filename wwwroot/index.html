@@ -6,6 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Valorant Agent Explorer</title>
     <base href="/" />
+    <script>
+        const basePath = new URL(document.baseURI).pathname;
+        const route = new URLSearchParams(window.location.search).get("blazor-route");
+
+        if (window.location.pathname === basePath && route?.startsWith(basePath)) {
+            const destination = new URL(window.location.origin + route);
+            if (destination.pathname.startsWith(basePath)) {
+                window.history.replaceState(null, "", destination.href);
+            }
+        }
+    </script>
     <link rel="preload" id="webassembly" />
     <link rel="stylesheet" href="css/app.css" />
     <link rel="stylesheet" href="ValorantAgentExplorer.styles.css" />
